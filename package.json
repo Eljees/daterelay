@@ -1,0 +1,55 @@
+{
+  "name": "daterelay",
+  "version": "0.1.0",
+  "type": "module",
+  "license": "MIT",
+  "description": "Catch calendar dates that shift between a writer and a reader in different time zones. Test Node and Playwright apps.",
+  "keywords": [
+    "date-only",
+    "datepicker",
+    "testing",
+    "timezone",
+    "i18n",
+    "playwright",
+    "calendar",
+    "dst"
+  ],
+  "repository": "github:zorroson2110/daterelay",
+  "homepage": "https://zorroson2110.github.io/daterelay/",
+  "engines": {
+    "node": ">=22"
+  },
+  "exports": {
+    ".": {
+      "types": "./index.d.ts",
+      "default": "./index.js"
+    },
+    "./playwright": {
+      "types": "./playwright.d.ts",
+      "default": "./playwright.js"
+    }
+  },
+  "bin": {
+    "daterelay": "./cli.js"
+  },
+  "files": [
+    "core.js",
+    "cli.js",
+    "index.js",
+    "worker.js",
+    "index.d.ts",
+    "playwright.js",
+    "playwright.d.ts",
+    "example.mjs",
+    "plain.mjs",
+    "utc.mjs"
+  ],
+  "scripts": {
+    "test": "node --test test.js",
+    "build": "node build.js",
+    "test:browser": "node browser-test.js"
+  },
+  "devDependencies": {
+    "playwright": "1.62.1"
+  }
+}

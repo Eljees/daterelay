@@ -1,0 +1,362 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="See how a birthday or due date can change between two time zones. Compare plain dates, local midnight and UTC. Runs offline.">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>DateRelay · Calendar date testing</title>
+<style>*{box-sizing:border-box}
+:root{--ink:#18233b;--muted:#535f79;--line:#d9dfeb;--blue:#334fce;--mono:ui-monospace,Consolas,monospace}
+body{margin:0;background:#f4f6fb;color:var(--ink);font:16px/1.5 system-ui,sans-serif}
+.wrap{width:min(1060px,92%);margin:auto}
+.row,.brand,.controls,.trip,.legend span{display:flex;align-items:center;gap:16px}
+.row{justify-content:space-between;flex-wrap:wrap}
+header{background:white;border-bottom:1px solid var(--line)}
+header .row{min-height:72px}
+.brand{font-weight:790;font-size:23px;letter-spacing:-1.1px;gap:9px}
+a,button{font:650 14px/1.4 system-ui,sans-serif;color:var(--blue);text-decoration:none}
+a:hover{text-decoration:underline;text-underline-offset:4px}
+button{border:1px solid var(--line);background:white;border-radius:9px;padding:10px 15px;cursor:pointer}
+button:hover{filter:brightness(.94)}
+:focus-visible{outline:3px solid #4771ff;outline-offset:3px}
+h1,h2,p{margin:0}
+h1{font-size:clamp(38px,5.6vw,62px);line-height:1.06;letter-spacing:-.06em;margin:10px 0 14px}
+h2{font-size:clamp(21px,3vw,27px);line-height:1.2;letter-spacing:-.045em;margin-bottom:7px}
+p,footer{color:var(--muted)}
+.intro{margin:40px 0 26px}
+.overline,.city{font:650 12px/1.6 var(--mono);letter-spacing:1.6px;color:var(--blue)}
+.intro p{font-size:18px;max-width:650px}
+.controls{align-items:flex-end;gap:14px}
+label{flex:1;min-width:0;font-weight:650;font-size:14px}
+input,select{margin-top:6px;padding:10px 11px;width:100%;display:block;min-width:0;height:46px;font:500 16px system-ui,sans-serif;color:var(--ink);border-radius:9px;border:1px solid #bdc7db;background:white}
+#swap{height:46px;font-size:24px;line-height:1}
+#alert{color:#a33621}
+#alert:not(:empty){padding:17px 0}
+.route,.board,.guide{margin:22px 0;padding:27px 30px;border-radius:19px;border:1px solid var(--line);background:white}
+.route{background:#19294c;color:white;border:none}
+.trip{padding:6px 0 26px}
+.trip>div:not(.link){min-width:24%}
+.trip>div:last-child{text-align:right}
+.trip b{font-size:clamp(26px,3.8vw,42px);line-height:1.2;letter-spacing:-.05em}
+.city{color:#c6d5ff;font-size:14px;letter-spacing:.3px;margin-bottom:7px}
+.link{flex:1;display:flex;align-items:center;text-align:center;gap:10px}
+.link:before,.link:after{flex:1;border-top:2px dashed #7787ab;content:''}
+#shift{font-weight:700;font-size:14px;background:#ffcfaa;color:#672e0c;padding:7px 15px;border-radius:30px}
+#shift[data-kind=ok]{background:#aff3d8;color:#185440}
+.bottom{padding-top:20px;border-top:1px solid #455578;gap:22px}
+.bottom .overline{color:#aabde9;font-size:11px;margin-bottom:5px}
+#stored{font:550 15px var(--mono);overflow-wrap:anywhere}
+.bottom p{flex:1;min-width:225px;color:#dce4fa;font-size:14px;max-width:450px}
+#control{background:#e5edff;border:0;color:#203e9a}
+.board p,.guide p{font-size:15px;max-width:740px}
+.scroll{overflow:auto;margin-top:19px;padding:2px}
+table{width:100%;border-spacing:5px;table-layout:fixed;min-width:630px}
+th{font-size:13px;color:var(--muted);padding:4px}
+thead th{font:650 12px var(--mono);letter-spacing:.6px}
+th:first-child{width:141px;text-align:left}
+tr.selected th{color:var(--blue)}
+td{padding:0}
+td button{width:100%;font:650 15px/1.4 var(--mono);border:0;padding:9px 0;border-radius:7px}
+td button[aria-pressed=true]{box-shadow:inset 0 0 0 3px var(--ink)}
+.early{background:#ffe2cc;color:#833707}.same{background:#e9eff8;color:#485d78}.late{background:#dfd9ff;color:#522f94}
+.legend{font-size:13px;color:var(--muted);margin-top:16px;justify-content:flex-start}
+.legend span{gap:6px}.legend span:last-child{margin-left:auto}
+i{width:14px;height:14px;display:inline-block;border-radius:4px}
+pre{background:#f1f4fc;border-radius:10px;padding:15px;white-space:pre-wrap;overflow-wrap:anywhere;font:14px/1.7 var(--mono)}
+footer{font-size:13px;padding:2px 0 40px}
+[hidden]{display:none!important}
+@media(max-width:760px){
+.controls{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+#swap{grid-column:1/-1;grid-row:3;font-size:19px;height:38px;padding:7px}
+.route,.board,.guide{padding:20px 17px}.intro{margin:26px 0 20px}.intro p{font-size:16px}
+.trip{align-items:flex-start;flex-direction:column;gap:12px;padding:0 0 18px}.trip>div:last-child{text-align:left}
+.trip b{font-size:32px}.city{margin-bottom:1px}.bottom{gap:12px}.bottom p{flex-basis:100%}
+.brand{font-size:19px}.brand svg{width:31px}.legend{gap:10px}.legend span:last-child{margin:0}
+table{min-width:590px}th:first-child{position:sticky;left:0;background:#fff;width:112px;z-index:1;font-size:12px}
+input,select{padding:8px 5px;font-size:14px}
+}
+</style>
+</head>
+<body>
+<header><div class="wrap row">
+<div class="brand"><svg width="37" height="37" viewBox="0 0 40 40" aria-hidden="true"><rect x="1" y="1" width="38" height="38" rx="11" fill="#334fce"/><path d="M11 15h18l-5-5m5 15H11l5 5" stroke="white" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>DateRelay</div>
+<a href="https://github.com/zorroson2110/daterelay">View on GitHub ↗</a></div></header>
+<main class="wrap">
+<div class="intro"><div class="overline">TIME ZONE LAB</div>
+<h1>Where did March 1 go?</h1>
+<p>Save a date in one city and read it in another. See how a birthday or due date can move back a day.</p></div>
+<div class="controls">
+<label>Calendar date<input id="day" type="date" value="2024-03-01" min="1970-01-01" max="2099-12-31" autocomplete="off"></label>
+<label>Storage method<select id="mode"><option value="instant">Local midnight</option><option value="utc">UTC midnight</option><option value="plain">Date only</option></select></label>
+<label>Saved in<select id="from"></select></label>
+<button id="swap" aria-label="Swap cities" title="Swap cities">⇄</button>
+<label>Read in<select id="to"></select></label>
+</div>
+<p id="alert" role="alert"></p>
+<div id="results">
+<section class="route" aria-label="Selected route">
+<div class="trip" aria-live="polite">
+<div><div class="city" id="sourceCity"></div><b id="source"></b></div>
+<div class="link"><span id="shift"></span></div>
+<div><div class="city" id="destCity"></div><b id="dest"></b></div>
+</div>
+<div class="bottom row"><div><div class="overline">STORED VALUE</div><code id="stored"></code></div>
+<p id="explain"></p><button id="control">Try date only</button></div>
+</section>
+<section class="board">
+<div class="row"><div><h2 id="count"></h2><p>Select a cell to inspect its route. Numbers show the change in days.</p></div><button id="save">Save JSON ↓</button></div>
+<div class="scroll" tabindex="0" role="region" aria-label="Time zone results">
+<table aria-label="Rows are saving cities, columns are reading cities"><thead id="heads"></thead><tbody id="cells"></tbody></table>
+</div>
+<div class="row legend"><span><i class="early"></i>Earlier</span><span><i class="same"></i>Same day</span><span><i class="late"></i>Later</span><span>Reading city runs across the top</span></div>
+</section>
+<section class="guide">
+<h2>Reproduce this in Node</h2>
+<p>From the <a href="https://github.com/zorroson2110/daterelay#quick-start">project folder</a>, run this command to check all directions between the selected cities. The example uses invented dates.</p>
+<pre id="command" tabindex="0"></pre>
+<p>The lab models three storage methods. Use your own save and load functions in <a href="https://github.com/zorroson2110/daterelay#test-your-code">Node or Playwright</a> to check your app.</p>
+</section>
+</div>
+<footer class="row"><span>Runs locally · Reports include the selected date</span><a href="https://github.com/zorroson2110/daterelay/blob/main/CONTRIBUTING.md">Contribute a test ↗</a></footer>
+</main><script type="module">// The first date is a leap day. The next two straddle US clock changes.
+const dates = Object.freeze(['2024-02-29', '2025-03-09', '2025-11-02', '2026-01-01'])
+const zones = Object.freeze([
+  'Pacific/Pago_Pago', 'America/Los_Angeles', 'America/New_York', 'UTC',
+  'Europe/Berlin', 'Asia/Kathmandu', 'Asia/Ho_Chi_Minh', 'Pacific/Kiritimati'
+])
+
+function isDay(value) {
+  if (typeof value !== 'string' || !/^[0-9]{4}-[0-9]{2}-[0-9]{2}$/.test(value) ||
+      value.slice(0,4) === '0000') return false
+  const date = new Date(value + 'T00:00:00Z')
+  return Number.isFinite(date.getTime()) && date.toISOString().slice(0,10) === value
+}
+
+function uniqueList(input, limit, label) {
+  if (!Array.isArray(input) || !input.length || input.length > limit ||
+      new Set(input).size !== input.length || !Array.from(input).every(s => typeof s === 'string')) {
+    throw new TypeError('Choose 1 to ' + limit + ' distinct ' + label + '.')
+  }
+  return [...input]
+}
+
+function plan(options = {}) {
+  const days = uniqueList(options.dates ?? dates, 100, 'dates')
+  const places = uniqueList(options.zones ?? zones, 16, 'time zones')
+  if (!days.every(isDay)) throw new RangeError('Expected real dates in YYYY-MM-DD format.')
+  for (const zone of places) {
+    if (!/^(UTC|[A-Za-z_]+(?:\/[A-Za-z0-9_+-]+){1,2})$/.test(zone)) {
+      throw new RangeError('Use UTC or an IANA time zone such as America/Chicago.')
+    }
+    new Intl.DateTimeFormat('en', {timeZone:zone})
+  }
+  return {dates:days, zones:places}
+}
+
+// A payload is opaque to DateRelay. Never copy it into a diagnostic.
+async function attempt(step, action) {
+  try {
+    const value = await action()
+    if (step === 'save' && (typeof value !== 'string' || value.length > 4096)) {
+      return {problem:'invalid-storage'}
+    }
+    if (step === 'load' && !isDay(value)) return {problem:'invalid-date'}
+    return {value}
+  } catch {
+    return {problem:step + '-error'}
+  }
+}
+
+// Save once per origin and date. Batch the reads by destination.
+async function matrix(options, runBatch) {
+  const spec = plan(options)
+  const work = []
+  for (const from of spec.zones) {
+    const saved = await runBatch('save', from, spec.dates)
+    spec.dates.forEach((date, i) => work.push({date, from, saved:saved[i]}))
+  }
+  const inputs = work.filter(r => !r.saved.problem).map(r => r.saved.value)
+  const rows = []
+  for (const to of spec.zones) {
+    const read = inputs.length ? await runBatch('load', to, inputs) : []
+    let cursor = 0
+    for (const {date, from, saved} of work) {
+      const result = saved.problem ? saved : read[cursor++]
+      const actual = result.problem ? null : result.value
+      const delta = actual === null ? null : (Date.parse(actual) - Date.parse(date)) / 86400000
+      const status = result.problem ?? (delta === 0 ? 'ok' : 'day-shift')
+      rows.push({date, from, to, actual, delta, status})
+    }
+  }
+  const failures = rows.filter(r => r.status !== 'ok').length
+  return {...spec, ok:failures === 0, total:rows.length, failures, rows}
+}
+
+
+
+const formats = new Map()
+function local(instant, timeZone) {
+  if (!formats.has(timeZone)) {
+    formats.set(timeZone, new Intl.DateTimeFormat('en-GB', {
+      timeZone, calendar:'gregory', numberingSystem:'latn', hourCycle:'h23',
+      year:'numeric', month:'2-digit', day:'2-digit',
+      hour:'2-digit', minute:'2-digit', second:'2-digit'
+    }))
+  }
+  const p = Object.fromEntries(formats.get(timeZone).formatToParts(instant).map(x => [x.type,x.value]))
+  return p.year + '-' + p.month + '-' + p.day + 'T' + p.hour + ':' + p.minute + ':' + p.second
+}
+
+// Try the offsets on both sides of midnight. For a repeated midnight take
+// the first occurrence. During a gap, advance by the size of the gap.
+function midnight(day, zone) {
+  const nominal = Date.parse(day + 'T00:00:00Z')
+  const offsets = new Set()
+  for (const hours of [-36, 0, 36]) {
+    const t = nominal + hours * 3600000
+    offsets.add(Date.parse(local(t,zone) + 'Z') - t)
+  }
+  const candidates = [...offsets].map(o => nominal-o).sort((a,b) => a-b)
+  return candidates.find(t => local(t,zone) === day+'T00:00:00') ?? candidates.at(-1)
+}
+
+// The lab models the included examples only. The CLI runs actual adapter code.
+function simulate(day, mode) {
+  if (!isDay(day) || day < '1970-01-01' || day > '2099-12-31') {
+    throw new RangeError('Choose a complete date from 1970 through 2099.')
+  }
+  if (!['instant','utc','plain'].includes(mode)) throw new RangeError('Unknown storage choice.')
+  return zones.flatMap(from => {
+    const stamp = mode === 'instant' ? midnight(day,from) : Date.parse(day)
+    const stored = mode === 'plain' ? day : new Date(stamp).toISOString()
+    return zones.map(to => {
+      const actual = mode === 'plain' ? day : local(stamp,to).slice(0,10)
+      return {date:day,from,to,stored,actual,delta:(Date.parse(actual)-Date.parse(day))/86400000}
+    })
+  })
+}
+
+const $ = id => document.getElementById(id)
+const cities = ['Pago Pago','Los Angeles','New York','UTC','Berlin','Kathmandu','Ho Chi Minh City','Kiritimati']
+const short = ['PPG','LA','NYC','UTC','BER','KTM','HCM','KIR']
+const format = new Intl.DateTimeFormat('en-US',{timeZone:'UTC',month:'short',day:'numeric',year:'numeric'})
+const display = day => format.format(new Date(day))
+let rows = []
+function node(tag,text) {
+  const element = document.createElement(tag)
+  element.textContent = text
+  return element
+}
+function shift(delta) {
+  return !delta ? 'Same day' : Math.abs(delta) + (Math.abs(delta) === 1 ? ' day ' : ' days ') +
+    (delta < 0 ? 'early' : 'late')
+}
+
+const gridButtons = []
+function makeGrid() {
+  const header = document.createElement('tr')
+  header.append(node('th','Saved ↓'))
+  for (let i=0; i<zones.length; i++) {
+    const head = node('th',short[i])
+    head.title = cities[i]
+    head.scope = 'col'
+    header.append(head)
+    for (const id of ['from','to']) $(id).add(new Option(cities[i],zones[i]))
+  }
+  $('heads').append(header)
+  zones.forEach((from,i) => {
+    const tr = document.createElement('tr')
+    const label = node('th',cities[i])
+    label.scope = 'row'
+    tr.append(label)
+    zones.forEach((to,j) => {
+      const td = document.createElement('td')
+      const button = document.createElement('button')
+      button.onclick = () => {
+        $('from').value = from
+        $('to').value = to
+        show()
+      }
+      gridButtons.push(button)
+      td.append(button)
+      tr.append(td)
+    })
+    $('cells').append(tr)
+  })
+}
+
+function show() {
+  if (!rows.length) return
+  const from = $('from').value, to = $('to').value
+  const item = rows.find(r => r.from === from && r.to === to)
+  gridButtons.forEach((button,i) => {
+    const r = rows[i]
+    button.setAttribute('aria-pressed',String(r === item))
+    button.closest('tr').classList.toggle('selected',r.from === from)
+  })
+  $('source').textContent = display(item.date)
+  $('dest').textContent = display(item.actual)
+  $('sourceCity').textContent = cities[zones.indexOf(from)]
+  $('destCity').textContent = cities[zones.indexOf(to)]
+  $('stored').textContent = item.stored
+  $('shift').textContent = shift(item.delta)
+  $('shift').dataset.kind = item.delta === 0 ? 'ok' : 'changed'
+  $('explain').textContent = {
+    instant:'The app saves midnight in the first city. That instant can fall on a different calendar day in the second city.',
+    utc:'JavaScript parses a bare ISO date at midnight UTC. Local date getters can then return the previous day.',
+    plain:'The app keeps the calendar date as text. No time zone conversion takes place.'
+  }[$('mode').value]
+  const flag = {instant:'--demo',utc:'./utc.mjs',plain:'./plain.mjs'}[$('mode').value]
+  $('command').textContent = 'node cli.js ' + flag + ' --dates ' + item.date + ' --zones ' +
+    [...new Set([from,to])].join(',')
+}
+
+function render() {
+  try { rows = simulate($('day').value,$('mode').value) }
+  catch (e) {
+    rows = []
+    $('alert').textContent = e.message
+    $('results').hidden = true
+    return
+  }
+  $('alert').textContent = ''
+  $('results').hidden = false
+  $('control').textContent = $('mode').value === 'plain' ? 'Try local midnight' : 'Try date only'
+  const count = rows.filter(r => r.delta !== 0).length
+  $('count').textContent = count + ' of ' + rows.length + ' routes change the date'
+  rows.forEach((r,i) => {
+    const button = gridButtons[i]
+    button.textContent = r.delta < 0 ? '−'+Math.abs(r.delta) : r.delta > 0 ? '+'+r.delta : '0'
+    button.className = r.delta < 0 ? 'early' : r.delta > 0 ? 'late' : 'same'
+    button.title = cities[zones.indexOf(r.from)]+' → '+cities[zones.indexOf(r.to)]+', '+shift(r.delta)+', '+r.actual
+    button.setAttribute('aria-label',button.title)
+  })
+  show()
+}
+
+makeGrid()
+$('from').value = 'Asia/Ho_Chi_Minh'
+$('to').value = 'America/Los_Angeles'
+$('day').oninput = $('mode').onchange = render
+$('from').onchange = $('to').onchange = show
+$('swap').onclick = () => {
+  const start = $('from').value
+  $('from').value = $('to').value
+  $('to').value = start
+  show()
+}
+$('control').onclick = () => {
+  $('mode').value = $('mode').value === 'plain' ? 'instant' : 'plain'
+  render()
+}
+$('save').onclick = () => {
+  const link = document.createElement('a')
+  link.href = URL.createObjectURL(new Blob([JSON.stringify(rows,null,2)+'\n'],{type:'application/json'}))
+  link.download = 'daterelay-'+$('day').value+'.json'
+  link.click()
+  setTimeout(() => URL.revokeObjectURL(link.href),2000)
+}
+render()
+</script>
+</body></html>

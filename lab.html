@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="See how a birthday or due date can change between two time zones. Compare plain dates, local midnight and UTC. Runs offline.">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>DateRelay · Calendar date testing</title>
+<style>/* style */</style>
+</head>
+<body>
+<header><div class="wrap row">
+<div class="brand"><svg width="37" height="37" viewBox="0 0 40 40" aria-hidden="true"><rect x="1" y="1" width="38" height="38" rx="11" fill="#334fce"/><path d="M11 15h18l-5-5m5 15H11l5 5" stroke="white" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>DateRelay</div>
+<a href="https://github.com/zorroson2110/daterelay">View on GitHub ↗</a></div></header>
+<main class="wrap">
+<div class="intro"><div class="overline">TIME ZONE LAB</div>
+<h1>Where did March 1 go?</h1>
+<p>Save a date in one city and read it in another. See how a birthday or due date can move back a day.</p></div>
+<div class="controls">
+<label>Calendar date<input id="day" type="date" value="2024-03-01" min="1970-01-01" max="2099-12-31" autocomplete="off"></label>
+<label>Storage method<select id="mode"><option value="instant">Local midnight</option><option value="utc">UTC midnight</option><option value="plain">Date only</option></select></label>
+<label>Saved in<select id="from"></select></label>
+<button id="swap" aria-label="Swap cities" title="Swap cities">⇄</button>
+<label>Read in<select id="to"></select></label>
+</div>
+<p id="alert" role="alert"></p>
+<div id="results">
+<section class="route" aria-label="Selected route">
+<div class="trip" aria-live="polite">
+<div><div class="city" id="sourceCity"></div><b id="source"></b></div>
+<div class="link"><span id="shift"></span></div>
+<div><div class="city" id="destCity"></div><b id="dest"></b></div>
+</div>
+<div class="bottom row"><div><div class="overline">STORED VALUE</div><code id="stored"></code></div>
+<p id="explain"></p><button id="control">Try date only</button></div>
+</section>
+<section class="board">
+<div class="row"><div><h2 id="count"></h2><p>Select a cell to inspect its route. Numbers show the change in days.</p></div><button id="save">Save JSON ↓</button></div>
+<div class="scroll" tabindex="0" role="region" aria-label="Time zone results">
+<table aria-label="Rows are saving cities, columns are reading cities"><thead id="heads"></thead><tbody id="cells"></tbody></table>
+</div>
+<div class="row legend"><span><i class="early"></i>Earlier</span><span><i class="same"></i>Same day</span><span><i class="late"></i>Later</span><span>Reading city runs across the top</span></div>
+</section>
+<section class="guide">
+<h2>Reproduce this in Node</h2>
+<p>From the <a href="https://github.com/zorroson2110/daterelay#quick-start">project folder</a>, run this command to check all directions between the selected cities. The example uses invented dates.</p>
+<pre id="command" tabindex="0"></pre>
+<p>The lab models three storage methods. Use your own save and load functions in <a href="https://github.com/zorroson2110/daterelay#test-your-code">Node or Playwright</a> to check your app.</p>
+</section>
+</div>
+<footer class="row"><span>Runs locally · Reports include the selected date</span><a href="https://github.com/zorroson2110/daterelay/blob/main/CONTRIBUTING.md">Contribute a test ↗</a></footer>
+</main><script type="module">/* code */</script>
+</body></html>
