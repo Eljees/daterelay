@@ -1,0 +1,60 @@
+name: DateRelay checks
+on: [push, pull_request, workflow_dispatch]
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {engine: chromium, node: 22}
+          - {engine: firefox, node: 24}
+          - {engine: webkit, node: 24}
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v5
+        with:
+          node-version: ${{ matrix.node }}
+      - run: npm test
+      - run: npm run build && git diff --exit-code -- index.html
+      - run: npm install --ignore-scripts --no-audit --no-fund
+      - run: npx --no-install playwright install --with-deps ${{ matrix.engine }}
+      - run: npm run test:browser
+        env:
+          ENGINE: ${{ matrix.engine }}
+      - name: Check the packaged command
+        run: |
+          npm pack --ignore-scripts
+          npm install --offline --ignore-scripts --no-audit --no-fund --prefix "$RUNNER_TEMP/clean" "$PWD/daterelay-0.1.0.tgz"
+          "$RUNNER_TEMP/clean/node_modules/.bin/daterelay" ./plain.mjs
+  release:
+    needs: test
+    if: github.repository == 'zorroson2110/daterelay' && github.ref == 'refs/heads/main' && (github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && startsWith(github.event.head_commit.message, 'Release DateRelay v0.1.0')))
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+      - run: |
+          npm pack --ignore-scripts
+          cp index.html daterelay.html
+          sha256sum daterelay-0.1.0.tgz daterelay.html > SHA256SUMS
+      - name: Publish and verify downloads
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create v0.1.0 --target "$GITHUB_SHA" --title "DateRelay v0.1.0" --notes "Test calendar dates across time zones in Node or Playwright. [Open the lab](https://zorroson2110.github.io/daterelay/) or download the HTML file for offline use. [Install and run](https://github.com/zorroson2110/daterelay#quick-start)." daterelay-0.1.0.tgz daterelay.html SHA256SUMS
+          gh release download v0.1.0 --dir "$RUNNER_TEMP/check"
+          cd "$RUNNER_TEMP/check"
+          sha256sum -c "$GITHUB_WORKSPACE/SHA256SUMS"
